@@ -62,9 +62,9 @@ def send(a):
         meta['in_reply_to'] = a.in_reply_to
     if a.request_reply:
         meta['reply_requested'] = True
-    prompt = 'MINIS-AGENT-COMMS/1 ' + json.dumps(meta) + '\n\n' + body
+    prompt = 'MINIS-CHAT/1 ' + json.dumps(meta) + '\n\n' + body
     try:
-        result = cli('send', prompt, '--session', a.target, '--source', 'minis-agent-comms')
+        result = cli('send', prompt, '--session', a.target, '--source', 'minis-chat')
         if result.get('ok') is not True or result.get('session_id', '').upper() != a.target:
             raise RuntimeError('无法核实投递回执')
     except RuntimeError as e:
