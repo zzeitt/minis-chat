@@ -1,5 +1,5 @@
 ---
-name: minis-agent-comms
+name: minis-chat
 version: 0.1.0
 description: 用 Minis 原生工具联系父子 Agent、给平级会话发消息、查状态或按消息 ID 回信。需要跨 host 联系已连接的 Paseo Agent 时，按 serverId 和 agentId 路由。适用于跨会话通信、派工、交接、回报结果。
 ---
@@ -11,7 +11,7 @@ description: 用 Minis 原生工具联系父子 Agent、给平级会话发消息
 | 目标 | 地址 | 通道 |
 |---|---|---|
 | 当前会话启动的隐藏子 Agent | `job_id` | `subagent_task` |
-| 同一 Minis 实例的普通会话 | `session_id` | 下文 `comms.py` |
+| 同一 Minis 实例的普通会话 | `session_id` | 下文 `chat.py` |
 | 本地或远端 Paseo Agent | `{serverId, agentId}` | Paseo MCP；或显式指定 daemon 的 Paseo CLI |
 | 另一台设备上的 Minis 普通会话 | 不适用 | 原生 CLI 没有远端路由。Paseo 只能联系 Paseo Agent，不能把 Minis UUID 当作 Paseo ID。 |
 
@@ -28,7 +28,7 @@ description: 用 Minis 原生工具联系父子 Agent、给平级会话发消息
 从运行中的 Minis 会话调用。脚本只依赖 `python3` 和 `minis-sessions-cli`。`SID` 必须是已核实的完整 UUID；标题重名时不要猜。
 
 ```sh
-C=/var/minis/skills/minis-agent-comms/scripts/comms.py
+C=/var/minis/skills/minis-chat/scripts/chat.py
 python3 "$C" whoami
 python3 "$C" list --limit 20
 minis-sessions-cli search --keywords '项目名'
