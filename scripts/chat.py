@@ -9,10 +9,47 @@ from uuid import UUID, uuid4
 
 
 def sid(value):
+    """Session id in canonical form: uppercase UUID.
+
+    minis-sessions-cli is case-sensitive for session ids and reports them in
+    uppercase, so session ids keep this form everywhere they reach the CLI.
+    """
     try:
         return str(UUID(value)).upper()
-    except (ValueError, AttributeError):
+    except (ValueError, AttributeError, TypeError):
         raise argparse.ArgumentTypeError('需要完整 UUID') from None
+
+
+def mid(value):
+    """Message id in canonical form: lowercase UUID.
+
+    Message ids live in their own namespace and are always lowercase, so the
+    envelope `id` and `in_reply_to` compare as plain strings.
+    """
+    try:
+        return str(UUID(value))
+    except (ValueError, AttributeError, TypeError):
+        raise argparse.ArgumentTypeError('需要完整 UUID') from None
+
+
+def new_id():
+    """Generate a canonical lowercase message id."""
+    return str(UUID(str(uuid4())))
+
+
+def build_meta(sender, target, msg_id, in_reply_to=None, request_reply=False):
+    """Build the MINIS-CHAT/1 envelope metadata.
+
+    `from`/`to` are session ids (uppercase, the form the CLI expects);
+    `id`/`in_reply_to` are message ids (lowercase canonical).
+    """
+    meta = {'kind': 'reply' if in_reply_to else 'message', 'id': mid(msg_id),
+            'from': sid(sender), 'to': sid(target)}
+    if in_reply_to:
+        meta['in_reply_to'] = mid(in_reply_to)
+    if request_reply:
+        meta['reply_requested'] = True
+    return meta
 
 
 def cli(action, *args):
@@ -55,13 +92,8 @@ def send(a):
     body = a.text if a.text is not None else Path(a.file).read_text(encoding='utf-8')
     if not body.strip() or '\0' in body or len(body.encode('utf-8')) > 64000:
         raise RuntimeError('正文须非空、不含 NUL，且不超过 64000 UTF-8 字节')
-    msg_id = str(uuid4())
-    meta = {'kind': 'reply' if a.in_reply_to else 'message', 'id': msg_id,
-            'from': sender, 'to': a.target}
-    if a.in_reply_to:
-        meta['in_reply_to'] = a.in_reply_to
-    if a.request_reply:
-        meta['reply_requested'] = True
+    msg_id = new_id()
+    meta = build_meta(sender, a.target, msg_id, a.in_reply_to, a.request_reply)
     prompt = 'MINIS-CHAT/1 ' + json.dumps(meta) + '\n\n' + body
     try:
         result = cli('send', prompt, '--session', a.target, '--source', 'minis-chat')
@@ -90,7 +122,7 @@ def main():
     content.add_argument('--file')
     reply = s.add_mutually_exclusive_group()
     reply.add_argument('--request-reply', action='store_true')
-    reply.add_argument('--in-reply-to', type=sid)
+    reply.add_argument('--in-reply-to', type=mid)
     a = p.parse_args()
     try:
         if a.cmd == 'whoami':
